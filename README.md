@@ -36,27 +36,5 @@ DidactAI este construit sub principiul **Privacy and Safety by Design**, respect
 ### C. Gestionarea Dependențelor de Cloud și Limitări AI
 -   **Aplicație Rezistentă offline:** În timp ce asistența complexă pentru rezolvări de imagini utilizează API-ul Google Gemini (procesat în cloud securizat, fără stocarea imaginii), platforma este concepută cu mod hibrid: dacă conexiunea la internet sau cheia API eșuează, DidactAI recurge nativ la asistentul NLP local și la ghidajele deterministe de rezolvare pas cu pas.
 -   **Risc de Halucinație și Prevenire:** Inteligența Artificială generativă poate să determine uneori pași matematici incorecți. DidactAI atenuează acest risc prin încorporarea de șabloane stricte de validare a răspunsului numeric și prin afișarea de mesaje de avertizare cu privire la corectitudinea calculului generat automat (elevul este încurajat să folosească gândirea critică și să verifice procesul).
-
----
-
-## 💻 3. Ghid de Configurare (Pentru Profesori și Dezvoltatori)
-
-### A. Pregătirea calculatorului (Local)
-1.  **Descarcă proiectul**: Salvează toate fișierele într-un folder pe calculatorul tău.
-2.  **Fișierul .env**: Creează un fișier nou numit `.env` în folderul principal (lângă `package.json`).
-3.  **Cheia API Gemini**:
-    *   Mergi pe [Google AI Studio](https://aistudio.google.com/app/apikey).
-    *   Creează o cheie API gratuită.
-    *   În fișierul `.env`, scrie: `VITE_GEMINI_API_KEY=cheia_ta_aici`
-
-### B. Cum pui site-ul pe Internet (Vercel)
-Vercel este platforma ideală pentru rularea DidactAI cu asistență continuă datorită integrării CD/CI direct cu GitHub:
-1.  Creează un cont pe [Vercel.com](https://vercel.com/) folosind contul de GitHub.
-2.  Apasă pe **Add New -> Project**.
-3.  Selectează depozitul GitHub unde ai salvat codul.
-4.  **Environment Variables**: Adaugă variabila `VITE_GEMINI_API_KEY` cu valoarea cheii tale obținute de la Google AI Studio.
-5.  Apasă **Deploy**. Totul se construiește pe ramura principală automat la fiecare actualizare!
-
----
 Creat cu responsabilitate pentru viitorul educației din România și Republica Moldova.
 **Autor: Sergiu Căruceru**
