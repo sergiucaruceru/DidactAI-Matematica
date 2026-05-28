@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /private/
+
+# Sitemap - Update this URL after deploying to your custom domain
+# Sitemap: https://didact-ai-matematica.vercel.app/sitemap.xml

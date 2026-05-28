@@ -1,0 +1,117 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Document ID: {userId} (Auth UID)
+// Fields:
+//   - uid: string (required) - Auth UID
+//   - displayName: string (optional) - User's name
+//   - email: string (required) - User's email
+//   - photoURL: string (optional) - User's photo URL
+//   - level: string (optional) - User level
+//   - xp: number (optional) - Experience points
+//   - totalSolved: number (optional) - Total solved count
+//   - createdAt: timestamp (required) - Creation time
+//
+// Collection: users/{userId}/solvedProblems
+// Document ID: {problemId}
+// Fields:
+//   - problemId: string (required)
+//   - topicId: string (required)
+//   - difficulty: string (required)
+//   - solvedAt: timestamp (required)
+//
+// Collection: stats
+// Document ID: global
+// Fields:
+//   - visitors: number (optional)
+//   - totalCorrect: number (optional)
+//   - totalIncorrect: number (optional)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "sergiu.caruceru@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+        data.uid == request.auth.uid &&
+        isValidEmail(data.email) &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+        (!('xp' in data) || (data.xp is number && data.xp >= 0)) &&
+        (!('totalSolved' in data) || (data.totalSolved is number && data.totalSolved >= 0));
+    }
+
+    function isValidSolvedProblem(data) {
+      return data.keys().hasAny(['problemId', 'domeniu', 'categorie', 'difficulty', 'status', 'solvedAt', 'lastAttempt', 'metoda']) &&
+        (!('problemId' in data) || (data.problemId is string && data.problemId.size() > 0)) &&
+        (!('domeniu' in data) || (data.domeniu is string)) &&
+        (!('categorie' in data) || (data.categorie is string)) &&
+        (!('difficulty' in data) || (data.difficulty is number)) &&
+        (!('status' in data) || (data.status in ['solved', 'failed'])) &&
+        (!('solvedAt' in data) || (data.solvedAt is timestamp)) &&
+        (!('lastAttempt' in data) || (data.lastAttempt is timestamp)) &&
+        (!('metoda' in data) || (data.metoda is string));
+    }
+
+    function isValidStats(data) {
+      return (!('visitors' in data) || (data.visitors is number && data.visitors >= 0)) &&
+             (!('totalCorrect' in data) || (data.totalCorrect is number && data.totalCorrect >= 0)) &&
+             (!('totalIncorrect' in data) || (data.totalIncorrect is number && data.totalIncorrect >= 0));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid &&
+                      request.resource.data.email == resource.data.email;
+      
+      match /solvedProblems/{problemId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidSolvedProblem(request.resource.data);
+        allow update: if isOwner(userId) && isValidSolvedProblem(request.resource.data);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    match /stats/global {
+      allow read: if true;
+      allow create, update: if isValidStats(request.resource.data);
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
